@@ -1,0 +1,55 @@
+<?xml version="1.0"?>
+<doc>
+    <assembly>
+        <name>youtrackextension</name>
+    </assembly>
+    <members>
+        <member name="M:EVS.PlasticExtensions.YouTrackPlugin.Core.Services.Impl.PlasticYouTrackTranslationService.GetYouTrackUsernameFromPlasticUsername(System.String)">
+            <summary>
+                This method will take the mapping setting and allow mapping different authentication methods' usernames to issue
+                username.
+            </summary>
+            <param name="pAssignee">The username specified for configuration value UserId</param>
+            <returns>the username to pass to youtrack to filter for issues assignee.</returns>
+        </member>
+        <member name="M:EVS.PlasticExtensions.YouTrackPlugin.Core.Services.Impl.PlasticYouTrackTranslationService.resolveExistingFieldName(YouTrackSharp.Issues.Issue,System.String)">
+            <summary>
+            Returns the first candidate field name that actually exists on the issue, or null.
+            Field lookup is case-insensitive (YouTrackSharp uses a case-insensitive field dictionary).
+            </summary>
+        </member>
+        <member name="M:EVS.PlasticExtensions.YouTrackPlugin.Core.Services.Impl.PlasticYouTrackTranslationService.extractFirstAssignee(System.Object)">
+            <summary>
+            Extracts the first assignee from a field value, tolerating both a single user object
+            and a list of users (YouTrackSharp maps user fields to List&lt;Assignee&gt;).
+            </summary>
+        </member>
+        <member name="M:EVS.PlasticExtensions.YouTrackPlugin.Core.Services.IPlasticYouTrackTranslationService.GetYouTrackUsernameFromPlasticUsername(System.String)">
+            <summary>
+                This method will take the mapping setting and allow mapping different authentication methods' usernames to issue
+                username.
+            </summary>
+            <param name="pAssignee">The username specified for configuration value UserId</param>
+            <returns>the username to pass to youtrack to filter for issues assignee.</returns>
+        </member>
+        <member name="P:EVS.PlasticExtensions.YouTrackPlugin.Core.Services.IYouTrackExtensionConfigFacade.AssigneeFieldName">
+            <summary>
+            Name of the YouTrack issue field that holds the assignee(s), as returned by the YouTrack API
+            (the field's display name — it may be localized, e.g. "Assignees" in English, another name in
+            other UI languages). Defaults to "Assignees"; "Assignee" is used as a fallback.
+            </summary>
+        </member>
+        <member name="P:EVS.PlasticExtensions.YouTrackPlugin.Core.Services.IYouTrackExtensionConfigFacade.EmailDomain">
+            <summary>
+            Domain used to build the assignee email address (&lt;login&gt;@&lt;domain&gt;). Empty keeps the
+            legacy "company.com" fallback.
+            </summary>
+        </member>
+        <member name="P:EVS.PlasticExtensions.YouTrackPlugin.Core.Services.IYouTrackExtensionConfigFacade.IgnoreIssueStateForBranchTitle">
+            <summary>
+            Issue state(s) to not display in branch title when ShowIssueStateInBranchTitle = true.
+            </summary>
+            <remarks>Use commas to separate multiple states.</remarks>
+        </member>
+    </members>
+</doc>

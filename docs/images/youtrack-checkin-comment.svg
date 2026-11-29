@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540">
+  <rect width="960" height="540" fill="#f6f8fa"/>
+  <rect x="16" y="16" width="928" height="508" rx="12" fill="#ffffff" stroke="#d0d7de" stroke-width="2" stroke-dasharray="10 8"/>
+  <text x="480" y="240" font-family="Segoe UI, Arial, sans-serif" font-size="30" font-weight="600" fill="#57606a" text-anchor="middle">Placeholder screenshot</text>
+  <text x="480" y="285" font-family="Segoe UI, Arial, sans-serif" font-size="20" fill="#57606a" text-anchor="middle">YouTrack issue: check-in comment posted by UVCS with changeset link</text>
+  <text x="480" y="325" font-family="Segoe UI, Arial, sans-serif" font-size="16" fill="#8b949e" text-anchor="middle">Replace docs/images/youtrack-checkin-comment.svg with a real capture</text>
+</svg>
