@@ -28,7 +28,7 @@ A custom **issue-tracker extension for Unity Version Control (UVCS, formerly Pla
 - **Create branches from tickets** — pick a pending YouTrack issue in the create-branch dialog; the issue is assigned to you and transitioned according to your workflow rules.
 - **Branch explorer integration** — linked branches show the ticket title, state and owner; one click opens the issue in YouTrack.
 - **Check-in comments** — check-ins are posted as comments on every linked ticket, with an optional changeset link through the UVCS WebGUI.
-- **Username translation** — map UVCS logins to YouTrack logins for "my tasks" filtering and assignee display.
+- **Username translation** — map your UVCS login to your YouTrack login so "my tasks" filtering works even when the two differ.
 - **Local caching** — fetched issues are cached for 90 seconds to keep the branch explorer fast.
 
 ## Requirements
@@ -203,7 +203,7 @@ In the branch explorer, branches linked to a task show the ticket in the task co
 
 - **Title** — the issue summary plus a `[State]` suffix (unless the state is listed in *Issue states considered closed*), e.g. `Fix login crash [In Progress]`
 - **Status** — the YouTrack state
-- **Owner** — the issue assignee, translated back to a UVCS username through *Username Mapping*
+- **Owner** — the issue assignee's YouTrack login (raw, not translated through *Username Mapping*)
 
 Opening the task opens `<Host>/issue/<ID>` in your browser. Fetched issues are cached for 90 seconds.
 
@@ -212,7 +212,7 @@ Opening the task opens `<Host>/issue/<ID>` in your browser. Fetched issues are c
 <!-- Placeholder image: docs/images/uvcs-create-branch-from-task.svg -->
 ![Create branch from task](docs/images/uvcs-create-branch-from-task.svg)
 
-When creating a branch, the extension lists pending issues using **Create branch issue query** (up to 500 results; `for: <your YouTrack login>` is prepended when filtering "my tasks"). Creating the branch from a ticket then:
+When creating a branch, the extension lists pending issues using **Create branch issue query** (up to 500 results). Without *Display pending tasks from all users*, the query is prepended with `{<Assignee field name>}: <your YouTrack login>` so only your tasks are listed (the login comes from **User ID**, translated through **Username Mapping** if needed). Creating the branch from a ticket then:
 
 1. **assigns** the issue to you (`for <user>`, with the comment `Assigned by PlasticSCM to user '<user>'.`), and
 2. **applies the workflow transition** configured for the issue's current state in **Create branch transitions**, adding the comment `*PSCM - BRANCH CREATED*`.
@@ -243,11 +243,11 @@ All settings live in UVCS under **Preferences → Issue tracking → YouTrack**.
 |---|---|---|---|---|
 | **Host** | host | global | `http://issues.domain.com` (placeholder) | YouTrack base URL, e.g. `https://<your-instance>.youtrack.cloud`. Use `https:` — SSL is derived from the scheme. Required in practice. |
 | **Auth Token** | password | per repo | *(empty)* | YouTrack **permanent token** with the **YouTrack** scope, pasted in full **including the `perm:` prefix**. |
-| **User ID** | user | per repo | *(empty)* | Your YouTrack login; used to filter "my tasks" (`for: <login>` is prepended to the create-branch query). |
+| **User ID** | user | per repo | *(empty)* | Your YouTrack login; used to filter "my tasks" — a `{<Assignee field name>}: <login>` filter is prepended to the create-branch query. Map it through **Username Mapping** if your UVCS login differs. |
 | **Branch Name Prefix** | branch prefix | global | `yt_` | Prefix of branch names linked to tickets. Clear it to use the bare issue ID as the last branch segment (e.g. `feature/SOR-123`). |
 | **Plastic WebGUI Root URL** | text | global | *(empty)* | Base URL of the UVCS WebGUI (e.g. `https://uvcs.example.com`), used to hyperlink changesets in YouTrack comments. Optional. |
-| **Username Mapping** | text | global | *(empty)* | `uvcsUser:ytUser;...` pairs translating logins in both directions. Leave empty when both sides use the same logins. |
-| **Assignee field name** | text | global | `Assignees` | Name of the issue field holding the assignee, **as returned by the YouTrack API**. The API exposes custom fields under their display name, which is localized on non-English instances — set the localized name (check *Project settings → Fields*, or `GET /api/admin/projects/<KEY>`). `Assignee` is used as an automatic fallback; if neither matches, ticket owners are not shown in UVCS. |
+| **Username Mapping** | text | global | *(empty)* | `uvcsUser:ytUser;...` pairs, used **only** to translate the current UVCS user into their YouTrack login when filtering "my tasks". Email-style user ids fall back to their local part. The assignee column always shows raw YouTrack logins, so each team member only needs to map themselves. Leave empty when UVCS and YouTrack logins are identical. |
+| **Assignee field name** | text | global | `Assignees` | Name of the issue field holding the assignee, **as returned by the YouTrack API**. The API exposes custom fields under their display name, which is localized on non-English instances — set the localized name (check *Project settings → Fields*, or `GET /api/admin/projects/<KEY>`). `Assignee` is used as an automatic fallback. Used both to read the assignee column and to build the "my tasks" filter, so display and filtering stay consistent; if neither matches, ticket owners are not shown and per-user filtering returns nothing. |
 | **Email domain** | text | global | *(empty → legacy fallback `company.com`)* | Domain used to build assignee e-mail addresses (`<login>@<domain>`). Set it to your users' mail domain. |
 | **Show issues state in branch title** | boolean | global | `true` | Appends `[State]` to the branch/task title; states listed in *Issue states considered closed* are skipped. |
 | **Add checkin comments to ticket(s)** | boolean | global | `true` | Posts a comment to every linked ticket on check-in. |
@@ -265,7 +265,7 @@ Syntax notes:
 - **"Test connection" fails** — check that **Host** includes the scheme (`https://…`), that the token has the **YouTrack** scope and the full `perm:` prefix is pasted, and that the instance is reachable from this machine. The UVCS client writes details to its logs under the `extensions` logger.
 - **The YouTrack tracker does not appear in UVCS** — the extension is not registered or not fully copied: verify the `YouTrack=extensions/youtrack/youtrackextension.dll` line in `customextensions.conf`, that **all** package files are present in `extensions\youtrack\`, and that UVCS was restarted afterwards.
 - **Branches show no task** — the last branch segment must start with **Branch Name Prefix** (default `yt_`), and the remainder must be an existing issue ID.
-- **Assignee shows as unassigned/empty** — set **Assignee field name** to the field's API display name (localized on non-English instances; `Assignee` is the automatic fallback).
+- **Assignee shows as unassigned/empty, or "my tasks" is empty without *Display pending tasks from all users*** — set **Assignee field name** to the field's API display name (localized on non-English instances; `Assignee` is the automatic fallback), and map your own login through **Username Mapping** if it differs from your YouTrack login.
 - **No changeset link in YouTrack comments** — set **Plastic WebGUI Root URL**.
 - **Windows blocked the extension files** — run `Unblock-File` on the extension folder (see install step 2).
 - **Extension errors after a UVCS upgrade** — rebuild from source against the new client (`-p:UVCSClientDirectory=...`) or use a release built for it.

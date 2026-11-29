@@ -28,8 +28,8 @@
     <AssemblyTitle>youtrackextension</AssemblyTitle>
     <Company>Diego H. Bustamante</Company>
     <Product>youtrackextension</Product>
-    <AssemblyVersion>3.0.0.0</AssemblyVersion>
-    <FileVersion>3.0.0.0</FileVersion>
+    <AssemblyVersion>3.1.0.0</AssemblyVersion>
+    <FileVersion>3.1.0.0</FileVersion>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="JetBrains.Annotations" />

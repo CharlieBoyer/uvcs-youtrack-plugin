@@ -122,8 +122,10 @@ namespace EVS.PlasticExtensions.Tests
         }
 
         [Test]
-        public void GetPlasticTaskFromIssue_WithUserMapping_ShouldReturnPlasticTaskWithMappedName()
+        public void GetPlasticTaskFromIssue_WithUserMapping_ShouldStillReturnYouTrackUsernameAsOwner()
         {
+            // The assignee column always shows the raw YouTrack login; the mapping is only used
+            // in the UVCS -> YouTrack direction to filter the current user's tasks.
             var facade = GetConfigFacade("http://test.com");
             facade.SetupGet(x => x.ShowIssueStateInBranchTitle).Returns(false);
             facade.SetupGet(x => x.IgnoreIssueStateForBranchTitle).Returns("");
@@ -141,8 +143,71 @@ namespace EVS.PlasticExtensions.Tests
             Assert.AreEqual("ABC1234", task.Id);
             Assert.AreEqual("Issue Summary", task.Title);
             Assert.AreEqual("In Progress", task.Status);
-            Assert.AreEqual("john.doe", task.Owner);
+            Assert.AreEqual("jdoe", task.Owner);
             Assert.AreEqual("Issue Description", task.Description);
+        }
+
+        [Test]
+        public void GetAssigneeSearchFilter_WithoutMapping_ShouldUseAssigneesFieldAndRawLogin()
+        {
+            var facade = GetConfigFacade("http://test.com");
+            facade.SetupGet(x => x.UsernameMapping).Returns(string.Empty);
+            facade.SetupGet(x => x.AssigneeFieldName).Returns("Assignees");
+            var sut = new PlasticYouTrackTranslationService(facade.Object);
+
+            Assert.AreEqual("{Assignees}: jdoe ", sut.GetAssigneeSearchFilter("jdoe"));
+        }
+
+        [Test]
+        public void GetAssigneeSearchFilter_WithMapping_ShouldUseMappedYouTrackLogin()
+        {
+            var facade = GetConfigFacade("http://test.com");
+            facade.SetupGet(x => x.UsernameMapping).Returns("john.doe:jdoe");
+            facade.SetupGet(x => x.AssigneeFieldName).Returns("Assignees");
+            var sut = new PlasticYouTrackTranslationService(facade.Object);
+
+            Assert.AreEqual("{Assignees}: jdoe ", sut.GetAssigneeSearchFilter("john.doe"));
+        }
+
+        [Test]
+        public void GetAssigneeSearchFilter_UsesConfiguredLocalizedFieldName()
+        {
+            var facade = GetConfigFacade("http://test.com");
+            facade.SetupGet(x => x.UsernameMapping).Returns(string.Empty);
+            facade.SetupGet(x => x.AssigneeFieldName).Returns("Responsables");
+            var sut = new PlasticYouTrackTranslationService(facade.Object);
+
+            Assert.AreEqual("{Responsables}: jdoe ", sut.GetAssigneeSearchFilter("jdoe"));
+        }
+
+        [Test]
+        public void GetAssigneeSearchFilter_EmptyAssignee_ShouldReturnEmpty()
+        {
+            var facade = GetConfigFacade("http://test.com");
+            facade.SetupGet(x => x.UsernameMapping).Returns(string.Empty);
+            var sut = new PlasticYouTrackTranslationService(facade.Object);
+
+            Assert.AreEqual(string.Empty, sut.GetAssigneeSearchFilter(string.Empty));
+        }
+
+        [Test]
+        public void GetYouTrackUsernameFromPlasticUsername_WithEmail_ShouldFallBackToLocalPart()
+        {
+            var facade = GetConfigFacade("http://test.com");
+            facade.SetupGet(x => x.UsernameMapping).Returns(string.Empty);
+            var sut = new PlasticYouTrackTranslationService(facade.Object);
+
+            Assert.AreEqual("jdoe", sut.GetYouTrackUsernameFromPlasticUsername("jdoe@example.org"));
+        }
+
+        [Test]
+        public void GetYouTrackUsernameFromPlasticUsername_WithMappedEmailLocalPart_ShouldReturnMappedName()
+        {
+            var facade = GetConfigFacade("http://test.com");
+            facade.SetupGet(x => x.UsernameMapping).Returns("john.doe:jdoe");
+            var sut = new PlasticYouTrackTranslationService(facade.Object);
+
+            Assert.AreEqual("jdoe", sut.GetYouTrackUsernameFromPlasticUsername("john.doe@example.org"));
         }
 
         [Test]

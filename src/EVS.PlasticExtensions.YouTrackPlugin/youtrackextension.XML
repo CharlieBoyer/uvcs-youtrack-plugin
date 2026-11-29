@@ -12,6 +12,14 @@
             <param name="pAssignee">The username specified for configuration value UserId</param>
             <returns>the username to pass to youtrack to filter for issues assignee.</returns>
         </member>
+        <member name="M:EVS.PlasticExtensions.YouTrackPlugin.Core.Services.Impl.PlasticYouTrackTranslationService.GetAssigneeSearchFilter(System.String)">
+            <summary>
+                Builds the YouTrack query fragment filtering issues by assignee, e.g. "{Assignees}: jdoe ".
+                Uses the configured assignee field name instead of the "for:" keyword, because the field
+                display name is localized on non-English instances. Returns an empty string when no
+                assignee is given.
+            </summary>
+        </member>
         <member name="M:EVS.PlasticExtensions.YouTrackPlugin.Core.Services.Impl.PlasticYouTrackTranslationService.resolveExistingFieldName(YouTrackSharp.Issues.Issue,System.String)">
             <summary>
             Returns the first candidate field name that actually exists on the issue, or null.
@@ -31,6 +39,12 @@
             </summary>
             <param name="pAssignee">The username specified for configuration value UserId</param>
             <returns>the username to pass to youtrack to filter for issues assignee.</returns>
+        </member>
+        <member name="M:EVS.PlasticExtensions.YouTrackPlugin.Core.Services.IPlasticYouTrackTranslationService.GetAssigneeSearchFilter(System.String)">
+            <summary>
+            YouTrack query fragment that filters issues by the given (UVCS) assignee,
+            e.g. "{Assignees}: jdoe ". Empty when no assignee is given.
+            </summary>
         </member>
         <member name="P:EVS.PlasticExtensions.YouTrackPlugin.Core.Services.IYouTrackExtensionConfigFacade.AssigneeFieldName">
             <summary>

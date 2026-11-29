@@ -16,6 +16,12 @@ namespace EVS.PlasticExtensions.YouTrackPlugin.Core.Services
         /// <returns>the username to pass to youtrack to filter for issues assignee.</returns>
         string GetYouTrackUsernameFromPlasticUsername(string pAssignee);
 
+        /// <summary>
+        /// YouTrack query fragment that filters issues by the given (UVCS) assignee,
+        /// e.g. "{Assignees}: jdoe ". Empty when no assignee is given.
+        /// </summary>
+        string GetAssigneeSearchFilter(string pPlasticUsername);
+
         string GetPlasticUsernameFromYouTrackUser(string pYouTrackUsername);
         string GetPlasticUsernameFromYouTrackUser(YoutrackUser pUser);
         YoutrackUser GetAssigneeFromYouTrackIssue(Issue pIssue);

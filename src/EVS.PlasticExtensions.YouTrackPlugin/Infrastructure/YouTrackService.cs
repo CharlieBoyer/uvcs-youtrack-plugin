@@ -97,10 +97,10 @@ namespace EVS.PlasticExtensions.YouTrackPlugin.Infrastructure
 
       try
       {
-        var assignee = _translationService.GetYouTrackUsernameFromPlasticUsername(pAssignee);
-        var searchString = string.Format
-        ("{0}{1}", string.IsNullOrWhiteSpace(assignee) ? string.Empty : string.Format("for: {0} ", assignee),
-          _config.CreateBranchIssueQuery);
+        // Filter by the configured assignee field (not the "for:" keyword) so per-user task
+        // lists also work on instances where the field display name is localized/renamed.
+        var assigneeFilter = _translationService.GetAssigneeSearchFilter(pAssignee);
+        var searchString = string.Format("{0}{1}", assigneeFilter, _config.CreateBranchIssueQuery);
 
         var issues = await _ytIssues.GetIssues(searchString, take: pMaxCount);
         if (!issues.Any())

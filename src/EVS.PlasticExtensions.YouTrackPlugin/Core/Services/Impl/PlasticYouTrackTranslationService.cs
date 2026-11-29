@@ -66,7 +66,12 @@ namespace EVS.PlasticExtensions.YouTrackPlugin.Core.Services.Impl
                 result.Status = "Unknown";
             }
 
-            result.Owner = GetPlasticUserFromYouTrackIssue(pIssue, _assigneeFieldName);
+            // The assignee column always shows the raw YouTrack login. Username Mapping is only
+            // used in the other direction (UVCS user -> YouTrack login) to filter "my tasks".
+            var assignee = GetAssigneeFromYouTrackIssue(pIssue, _assigneeFieldName);
+            result.Owner = string.Equals(assignee.Username, "Unassigned", StringComparison.InvariantCultureIgnoreCase)
+                ? string.Empty
+                : assignee.Username;
 
             if (doesPropertyExist(pIssue, "Description"))
                 result.Description = pIssue.GetField("description").AsString();
@@ -86,10 +91,33 @@ namespace EVS.PlasticExtensions.YouTrackPlugin.Core.Services.Impl
             if (string.IsNullOrEmpty(pAssignee))
                 return string.Empty;
 
-            if (_usernameMapping.Count == 0)
-                return pAssignee;
+            if (_usernameMapping.TryGetValue(pAssignee, out var value))
+                return value;
 
-            return _usernameMapping.TryGetValue(pAssignee, out var value) ? value : pAssignee;
+            // Tolerate email-style user ids: fall back to the local part.
+            var atIndex = pAssignee.IndexOf('@');
+            var localPart = atIndex > 0 ? pAssignee.Substring(0, atIndex) : pAssignee;
+
+            if (!localPart.Equals(pAssignee, StringComparison.Ordinal) &&
+                _usernameMapping.TryGetValue(localPart, out var mappedLocalPart))
+                return mappedLocalPart;
+
+            return localPart;
+        }
+
+        /// <summary>
+        ///     Builds the YouTrack query fragment filtering issues by assignee, e.g. "{Assignees}: jdoe ".
+        ///     Uses the configured assignee field name instead of the "for:" keyword, because the field
+        ///     display name is localized on non-English instances. Returns an empty string when no
+        ///     assignee is given.
+        /// </summary>
+        public string GetAssigneeSearchFilter(string pPlasticUsername)
+        {
+            var youTrackUsername = GetYouTrackUsernameFromPlasticUsername(pPlasticUsername);
+            if (string.IsNullOrWhiteSpace(youTrackUsername))
+                return string.Empty;
+
+            return $"{{{_assigneeFieldName}}}: {youTrackUsername} ";
         }
 
         public string GetPlasticUsernameFromYouTrackUser(string pYouTrackUsername)
