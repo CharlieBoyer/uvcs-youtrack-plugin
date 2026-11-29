@@ -19,6 +19,8 @@ namespace EVS.PlasticExtensions.YouTrackPlugin.Core.Services.Impl
         private readonly string _createBranchIssueQuery;
         private readonly string _createBranchTransitions;
         private readonly string _usernameMapping;
+        private readonly string _assigneeFieldName;
+        private readonly string _emailDomain;
 
         #region Ctors
 
@@ -35,7 +37,9 @@ namespace EVS.PlasticExtensions.YouTrackPlugin.Core.Services.Impl
             PostCommentsToTickets = getValidParameterValue(Config, ConfigParameterNames.PostCommentsToTickets, pDefaultValue: true);
             _ignoreIssueStateForBranchTitle = getValidParameterValue
                 (Config, ConfigParameterNames.ClosedIssueStates, pDefaultValue: "Completed");
-            _usernameMapping = getValidParameterValue(Config, ConfigParameterNames.UsernameMapping, pDefaultValue: "plasticusr1:ytusername1;plasticusr2:ytusername2");
+            _usernameMapping = getValidParameterValue(Config, ConfigParameterNames.UsernameMapping, pDefaultValue: string.Empty, pAllowEmpty: true);
+            _assigneeFieldName = getValidParameterValue(Config, ConfigParameterNames.AssigneeFieldName, pDefaultValue: "Assignees");
+            _emailDomain = getValidParameterValue(Config, ConfigParameterNames.EmailDomain, pDefaultValue: string.Empty, pAllowEmpty: true);
             WebGuiRootUrl = getValidParameterValue<Uri>
                 (Config, ConfigParameterNames.WebGuiRootUrl, pDefaultValue: null, converter: new UriTypeConverter());
             WorkingMode = getValidParameterValue(Config, nameof(ExtensionWorkingMode), pDefaultValue: ExtensionWorkingMode.TaskOnBranch);
@@ -66,6 +70,10 @@ namespace EVS.PlasticExtensions.YouTrackPlugin.Core.Services.Impl
         public virtual string CreateBranchTransitions => _createBranchTransitions;
 
         public virtual string UsernameMapping => _usernameMapping;
+
+        public virtual string AssigneeFieldName => _assigneeFieldName;
+
+        public virtual string EmailDomain => _emailDomain;
 
         public virtual bool UseSsl => HostUri.Scheme.Equals("https", StringComparison.CurrentCultureIgnoreCase);
 
@@ -109,6 +117,20 @@ namespace EVS.PlasticExtensions.YouTrackPlugin.Core.Services.Impl
                 {
                     Name = ConfigParameterNames.UsernameMapping,
                     Value =  UsernameMapping,
+                    Type = IssueTrackerConfigurationParameterType.Text,
+                    IsGlobal = true
+                },
+                new IssueTrackerConfigurationParameter
+                {
+                    Name = ConfigParameterNames.AssigneeFieldName,
+                    Value =  AssigneeFieldName,
+                    Type = IssueTrackerConfigurationParameterType.Text,
+                    IsGlobal = true
+                },
+                new IssueTrackerConfigurationParameter
+                {
+                    Name = ConfigParameterNames.EmailDomain,
+                    Value =  EmailDomain,
                     Type = IssueTrackerConfigurationParameterType.Text,
                     IsGlobal = true
                 },

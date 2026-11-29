@@ -14,6 +14,8 @@ namespace EVS.PlasticExtensions.YouTrackPlugin.Core.Models
         public const string HostUri = "Host";
         public const string WebGuiRootUrl = "Plastic WebGUI Root URL";
         public const string UsernameMapping = "Username Mapping";
+        public const string AssigneeFieldName = "Assignee field name";
+        public const string EmailDomain = "Email domain";
         public const string ShowIssueStateInBranchTitle = "Show issues state in branch title";
         public const string PostCommentsToTickets = "Add checkin comments to ticket(s)";
         public const string ClosedIssueStates = "Issue states considered closed";

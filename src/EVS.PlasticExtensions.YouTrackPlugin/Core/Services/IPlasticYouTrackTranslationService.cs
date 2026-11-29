@@ -18,6 +18,7 @@ namespace EVS.PlasticExtensions.YouTrackPlugin.Core.Services
 
         string GetPlasticUsernameFromYouTrackUser(string pYouTrackUsername);
         string GetPlasticUsernameFromYouTrackUser(YoutrackUser pUser);
+        YoutrackUser GetAssigneeFromYouTrackIssue(Issue pIssue);
         YoutrackUser GetAssigneeFromYouTrackIssue(Issue pIssue, string pUserFieldName = "Assignee");
         string GetPlasticUserFromYouTrackIssue(Issue pIssue, string pUserFieldName);
         string GetMarkAsOpenTransitionFromIssue(Issue pIssue);

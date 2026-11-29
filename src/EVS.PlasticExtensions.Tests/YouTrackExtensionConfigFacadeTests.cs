@@ -54,5 +54,62 @@ namespace EVS.PlasticExtensions.Tests
             Assert.That(facade.WebGuiRootUrl, Is.Null);
             Assert.That(webGuiParameter.Value, Is.Empty);
         }
+
+        [Test]
+        public void AssigneeFieldName_DefaultsToAssignees_WhenNotConfigured()
+        {
+            var facade = new YouTrackExtensionConfigFacade(new IssueTrackerConfiguration
+            {
+                Parameters = new IssueTrackerConfigurationParameter[0]
+            });
+
+            Assert.That(facade.AssigneeFieldName, Is.EqualTo("Assignees"));
+            var parameter = facade.GetYouTrackParameters()
+                .Find(p => p.Name == ConfigParameterNames.AssigneeFieldName);
+            Assert.That(parameter, Is.Not.Null);
+            Assert.That(parameter.Value, Is.EqualTo("Assignees"));
+        }
+
+        [Test]
+        public void AssigneeFieldName_UsesConfiguredValue()
+        {
+            var facade = new YouTrackExtensionConfigFacade(new IssueTrackerConfiguration
+            {
+                Parameters = new[]
+                {
+                    new IssueTrackerConfigurationParameter
+                    {
+                        Name = ConfigParameterNames.AssigneeFieldName,
+                        Value = "Localized Assignee Name",
+                        Type = IssueTrackerConfigurationParameterType.Text,
+                        IsGlobal = true
+                    }
+                }
+            });
+
+            Assert.That(facade.AssigneeFieldName, Is.EqualTo("Localized Assignee Name"));
+        }
+
+        [Test]
+        public void EmailDomain_DefaultsToEmpty_WhenNotConfigured()
+        {
+            var facade = new YouTrackExtensionConfigFacade(new IssueTrackerConfiguration
+            {
+                Parameters = new IssueTrackerConfigurationParameter[0]
+            });
+
+            Assert.That(facade.EmailDomain, Is.Empty);
+        }
+
+        [Test]
+        public void UsernameMapping_DefaultsToEmpty_WhenNotConfigured()
+        {
+            var facade = new YouTrackExtensionConfigFacade(new IssueTrackerConfiguration
+            {
+                Parameters = new IssueTrackerConfigurationParameter[0]
+            });
+
+            Assert.That(facade.UsernameMapping, Is.Empty);
+        }
     }
 }

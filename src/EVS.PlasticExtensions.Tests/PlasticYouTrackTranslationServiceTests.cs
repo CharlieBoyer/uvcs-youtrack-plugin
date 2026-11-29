@@ -280,6 +280,131 @@ namespace EVS.PlasticExtensions.Tests
 
         }
 
+        [Test]
+        public void GetPlasticTaskFromIssue_UsesConfiguredAssigneeFieldName_ShouldMapOwner()
+        {
+            var facade = GetConfigFacade("http://test.com");
+            facade.SetupGet(x => x.ShowIssueStateInBranchTitle).Returns(false);
+            facade.SetupGet(x => x.IgnoreIssueStateForBranchTitle).Returns("");
+            facade.SetupGet(x => x.UsernameMapping).Returns(string.Empty);
+            facade.SetupGet(x => x.AssigneeFieldName).Returns("Responsables");
+            var sut = new PlasticYouTrackTranslationService(facade.Object);
+
+            dynamic issue = new Issue();
+            issue.Id = "ABC1234";
+            issue.Summary = "Issue Summary";
+            issue.Responsables = new List<Assignee>(new[] { new Assignee { UserName = "jdoe", FullName = "John Doe" } });
+
+            var task = sut.GetPlasticTaskFromIssue(issue);
+            Assert.AreEqual("jdoe", task.Owner);
+        }
+
+        [Test]
+        public void GetPlasticTaskFromIssue_ConfiguredFieldMissing_FallsBackToAssigneesThenAssignee()
+        {
+            var facade = GetConfigFacade("http://test.com");
+            facade.SetupGet(x => x.ShowIssueStateInBranchTitle).Returns(false);
+            facade.SetupGet(x => x.IgnoreIssueStateForBranchTitle).Returns("");
+            facade.SetupGet(x => x.UsernameMapping).Returns(string.Empty);
+            facade.SetupGet(x => x.AssigneeFieldName).Returns("Localized Name");
+            var sut = new PlasticYouTrackTranslationService(facade.Object);
+
+            dynamic issue = new Issue();
+            issue.Id = "ABC1234";
+            issue.Summary = "Issue Summary";
+            issue.Assignees = new List<Assignee>(new[] { new Assignee { UserName = "jdoe", FullName = "John Doe" } });
+
+            var task = sut.GetPlasticTaskFromIssue(issue);
+            Assert.AreEqual("jdoe", task.Owner);
+        }
+
+        [Test]
+        public void GetPlasticTaskFromIssue_NoAssigneeFieldAtAll_ShouldReturnEmptyOwner()
+        {
+            var facade = GetConfigFacade("http://test.com");
+            facade.SetupGet(x => x.ShowIssueStateInBranchTitle).Returns(false);
+            facade.SetupGet(x => x.IgnoreIssueStateForBranchTitle).Returns("");
+            facade.SetupGet(x => x.UsernameMapping).Returns(string.Empty);
+            facade.SetupGet(x => x.AssigneeFieldName).Returns("Responsables");
+            var sut = new PlasticYouTrackTranslationService(facade.Object);
+
+            dynamic issue = new Issue();
+            issue.Id = "ABC1234";
+            issue.Summary = "Issue Summary";
+
+            var task = sut.GetPlasticTaskFromIssue(issue);
+            Assert.AreEqual(string.Empty, task.Owner);
+        }
+
+        [Test]
+        public void GetAssigneeFromYouTrackIssue_WithSingleAssigneeValue_ShouldReturnUser()
+        {
+            var facade = GetConfigFacade("http://test.com");
+            facade.SetupGet(x => x.UsernameMapping).Returns(string.Empty);
+            facade.SetupGet(x => x.AssigneeFieldName).Returns("Assignee");
+            var sut = new PlasticYouTrackTranslationService(facade.Object);
+
+            dynamic issue = new Issue();
+            issue.Id = "ABC1234";
+            issue.Summary = "Issue Summary";
+            issue.Assignee = new Assignee { UserName = "jdoe", FullName = "John Doe" };
+
+            var user = sut.GetAssigneeFromYouTrackIssue(issue, "Assignee");
+            Assert.AreEqual("jdoe", user.Username);
+            Assert.AreEqual("John Doe", user.DisplayName);
+        }
+
+        [Test]
+        public void GetAssigneeFromYouTrackIssue_WithEmptyAssigneeList_ShouldReturnUnassigned()
+        {
+            var facade = GetConfigFacade("http://test.com");
+            facade.SetupGet(x => x.UsernameMapping).Returns(string.Empty);
+            var sut = new PlasticYouTrackTranslationService(facade.Object);
+
+            dynamic issue = new Issue();
+            issue.Id = "ABC1234";
+            issue.Summary = "Issue Summary";
+            issue.Assignee = new List<Assignee>();
+
+            var user = sut.GetAssigneeFromYouTrackIssue(issue, "Assignee");
+            Assert.AreEqual("Unassigned", user.Username);
+        }
+
+        [Test]
+        public void GetAssigneeFromYouTrackIssue_UsesConfiguredEmailDomain()
+        {
+            var facade = GetConfigFacade("http://test.com");
+            facade.SetupGet(x => x.UsernameMapping).Returns(string.Empty);
+            facade.SetupGet(x => x.EmailDomain).Returns("example.org");
+            facade.SetupGet(x => x.AssigneeFieldName).Returns("Assignee");
+            var sut = new PlasticYouTrackTranslationService(facade.Object);
+
+            dynamic issue = new Issue();
+            issue.Id = "ABC1234";
+            issue.Summary = "Issue Summary";
+            issue.Assignee = new List<Assignee>(new[] { new Assignee { UserName = "jdoe", FullName = "John Doe" } });
+
+            var user = sut.GetAssigneeFromYouTrackIssue(issue, "Assignee");
+            Assert.AreEqual("jdoe@example.org", user.Email);
+        }
+
+        [Test]
+        public void GetAssigneeFromYouTrackIssue_WithoutEmailDomain_FallsBackToLegacyDomain()
+        {
+            var facade = GetConfigFacade("http://test.com");
+            facade.SetupGet(x => x.UsernameMapping).Returns(string.Empty);
+            facade.SetupGet(x => x.AssigneeFieldName).Returns("Assignee");
+            var sut = new PlasticYouTrackTranslationService(facade.Object);
+
+            dynamic issue = new Issue();
+            issue.Id = "ABC1234";
+            issue.Summary = "Issue Summary";
+            issue.Assignee = new List<Assignee>(new[] { new Assignee { UserName = "jdoe", FullName = "John Doe" } });
+
+            var user = sut.GetAssigneeFromYouTrackIssue(issue, "Assignee");
+            Assert.AreEqual("jdoe@company.com", user.Email);
+        }
+
         private static Mock<IYouTrackExtensionConfigFacade> GetConfigFacade(string pUri)
         {
             var facade = new Mock<IYouTrackExtensionConfigFacade>();

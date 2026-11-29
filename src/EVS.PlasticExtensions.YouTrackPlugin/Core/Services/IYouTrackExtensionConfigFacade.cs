@@ -16,6 +16,20 @@ namespace EVS.PlasticExtensions.YouTrackPlugin.Core.Services
         Uri HostUri { get; }
         Uri WebGuiRootUrl { get; }
         string UsernameMapping { get; }
+
+        /// <summary>
+        /// Name of the YouTrack issue field that holds the assignee(s), as returned by the YouTrack API
+        /// (the field's display name — it may be localized, e.g. "Assignees" in English, another name in
+        /// other UI languages). Defaults to "Assignees"; "Assignee" is used as a fallback.
+        /// </summary>
+        string AssigneeFieldName { get; }
+
+        /// <summary>
+        /// Domain used to build the assignee email address (&lt;login&gt;@&lt;domain&gt;). Empty keeps the
+        /// legacy "company.com" fallback.
+        /// </summary>
+        string EmailDomain { get; }
+
         string AuthToken { get; }
         bool UseSsl { get; }
         bool ShowIssueStateInBranchTitle { get; }

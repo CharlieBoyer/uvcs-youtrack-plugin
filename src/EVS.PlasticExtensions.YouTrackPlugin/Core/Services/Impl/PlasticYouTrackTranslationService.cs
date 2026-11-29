@@ -12,6 +12,13 @@ namespace EVS.PlasticExtensions.YouTrackPlugin.Core.Services.Impl
     public class PlasticYouTrackTranslationService : IPlasticYouTrackTranslationService
     {
         private static readonly ILog _log = LogManager.GetLogger("extensions");
+
+        // Candidate field names tried (in order) when resolving the assignee field on an issue.
+        // The YouTrack API returns custom fields under their display name, which is localized on
+        // non-English instances (e.g. "Responsables" in French), so the configured name comes first.
+        private static readonly string[] AssigneeFieldNameFallbacks = { "Assignees", "Assignee" };
+
+        private readonly string _assigneeFieldName;
         private readonly string _emailDomain;
         private readonly string _ignoreIssueStateForBranchTitle;
         private readonly bool _showIssueStateInBranchTitle;
@@ -24,7 +31,12 @@ namespace EVS.PlasticExtensions.YouTrackPlugin.Core.Services.Impl
             _stateTransitions = convertStringListToKVPDictionary(pConfig.CreateBranchTransitions);
             _showIssueStateInBranchTitle = pConfig.ShowIssueStateInBranchTitle;
             _ignoreIssueStateForBranchTitle = pConfig.IgnoreIssueStateForBranchTitle;
-            _emailDomain = "company.com"; //TODO: pConfig.EmailDomain;
+            _assigneeFieldName = string.IsNullOrWhiteSpace(pConfig.AssigneeFieldName)
+                ? AssigneeFieldNameFallbacks[0]
+                : pConfig.AssigneeFieldName.Trim();
+            _emailDomain = string.IsNullOrWhiteSpace(pConfig.EmailDomain)
+                ? "company.com" //legacy fallback when "Email domain" is not configured
+                : pConfig.EmailDomain.Trim();
         }
 
         public PlasticTask GetPlasticTaskFromIssue(Issue pIssue)
@@ -54,7 +66,7 @@ namespace EVS.PlasticExtensions.YouTrackPlugin.Core.Services.Impl
                 result.Status = "Unknown";
             }
 
-            result.Owner = GetPlasticUserFromYouTrackIssue(pIssue, "Assignee");
+            result.Owner = GetPlasticUserFromYouTrackIssue(pIssue, _assigneeFieldName);
 
             if (doesPropertyExist(pIssue, "Description"))
                 result.Description = pIssue.GetField("description").AsString();
@@ -100,24 +112,33 @@ namespace EVS.PlasticExtensions.YouTrackPlugin.Core.Services.Impl
                 : GetPlasticUsernameFromYouTrackUser(pUser.Username);
         }
 
+        public YoutrackUser GetAssigneeFromYouTrackIssue(Issue pIssue)
+        {
+            return GetAssigneeFromYouTrackIssue(pIssue, _assigneeFieldName);
+        }
+
         public YoutrackUser GetAssigneeFromYouTrackIssue(Issue pIssue, string pUserFieldName = "Assignee")
         {
-            if (!doesPropertyExist(pIssue, pUserFieldName))
+            var fieldName = resolveExistingFieldName(pIssue, pUserFieldName);
+            if (fieldName == null)
                 return new YoutrackUser("Unassigned", "Unassigned", string.Empty);
 
-            var field = pIssue.GetField(pUserFieldName);
-            var assignees = (List<Assignee>)field.Value;
-            var youtrackUser = assignees[0];
+            var field = pIssue.GetField(fieldName);
+            var youtrackUser = extractFirstAssignee(field.Value);
+            if (youtrackUser == null)
+                return new YoutrackUser("Unassigned", "Unassigned", string.Empty);
+
             return new YoutrackUser(youtrackUser.UserName, youtrackUser.FullName,
                 $"{youtrackUser.UserName}@{_emailDomain}");
         }
 
         public string GetPlasticUserFromYouTrackIssue(Issue pIssue, string pUserFieldName)
         {
-            if (!doesPropertyExist(pIssue, pUserFieldName))
+            var fieldName = resolveExistingFieldName(pIssue, pUserFieldName);
+            if (fieldName == null)
                 return string.Empty;
 
-            var youtrackUser = GetAssigneeFromYouTrackIssue(pIssue, pUserFieldName);
+            var youtrackUser = GetAssigneeFromYouTrackIssue(pIssue, fieldName);
             return GetPlasticUsernameFromYouTrackUser(youtrackUser);
         }
 
@@ -138,6 +159,43 @@ namespace EVS.PlasticExtensions.YouTrackPlugin.Core.Services.Impl
         }
 
         #region Support Methods
+
+        /// <summary>
+        /// Returns the first candidate field name that actually exists on the issue, or null.
+        /// Field lookup is case-insensitive (YouTrackSharp uses a case-insensitive field dictionary).
+        /// </summary>
+        private static string resolveExistingFieldName(Issue pIssue, string pUserFieldName)
+        {
+            var candidates = new List<string> { pUserFieldName };
+            candidates.AddRange(AssigneeFieldNameFallbacks);
+
+            foreach (var candidate in candidates)
+            {
+                if (!string.IsNullOrWhiteSpace(candidate) && doesPropertyExist(pIssue, candidate))
+                    return candidate;
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// Extracts the first assignee from a field value, tolerating both a single user object
+        /// and a list of users (YouTrackSharp maps user fields to List&lt;Assignee&gt;).
+        /// </summary>
+        private static Assignee extractFirstAssignee(object pFieldValue)
+        {
+            switch (pFieldValue)
+            {
+                case null:
+                    return null;
+                case Assignee single:
+                    return single;
+                case IEnumerable<Assignee> assignees:
+                    return assignees.FirstOrDefault();
+                default:
+                    return null;
+            }
+        }
 
         private static Dictionary<string, string> convertStringListToKVPDictionary(string pCSVList)
         {
